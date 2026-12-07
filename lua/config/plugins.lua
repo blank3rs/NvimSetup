@@ -92,13 +92,21 @@ wk.setup({
   icons = { mappings = false, separator = "", group = "+", breadcrumb = "" },
   sort = { "group", "alphanum" },
 })
+-- Holding space (key repeat) keeps the strip open while you think, instead of
+-- falling through as cursor moves. which-key has no option for this, so wrap its key check.
+local wk_state = require("which-key.state")
+local check = wk_state.check
+wk_state.check = function(state, key)
+  if key == "<Space>" and state.node and state.node.keys == "<Space>" then
+    return state.node
+  end
+  return check(state, key)
+end
 wk.add({
   { "<leader>f", group = "find" },
   { "<leader>g", group = "git" },
   { "<leader>v", group = "code" },
   { "<leader>1", desc = "pinned 1–4" },
-  -- Holding space (key repeat) just keeps this strip open while you think.
-  { "<leader><space>", function() wk.show({ keys = "<leader>" }) end, hidden = true },
   { "<leader>2", hidden = true }, { "<leader>3", hidden = true }, { "<leader>4", hidden = true },
 })
 
