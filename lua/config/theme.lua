@@ -28,6 +28,7 @@ function M.apply()
   hl("ReviewText", { fg = c.base05, italic = true })
   hl("ReviewTitle", { fg = c.base00, bg = c.base0A, bold = true })
   hl("ReviewHint", { fg = c.base03 })
+  require("config.voice").highlights(c)
 end
 
 local sig = vim.uv.new_signal()

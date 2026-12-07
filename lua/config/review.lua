@@ -157,9 +157,10 @@ local function ask(default, title, cb)
     width = math.max(40, math.min(80, vim.o.columns - 10)),
     style = "minimal", border = "rounded",
     title = { { " " .. title .. " ", "ReviewTitle" } }, title_pos = "left",
-    footer = { { " ⏎ save  esc cancel  empty removes ", "ReviewHint" } }, footer_pos = "right",
+    footer = { { " hold ␣ to talk  ⏎ save  esc cancel ", "ReviewHint" } }, footer_pos = "right",
   })
   vim.wo[win].winhighlight = "NormalFloat:Normal,FloatBorder:ReviewSign"
+  require("config.voice").attach(ib, win)
   local done = false
   local function finish(text)
     if done then return end
