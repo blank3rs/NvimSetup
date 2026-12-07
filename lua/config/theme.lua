@@ -24,8 +24,10 @@ function M.apply()
   hl("WinSeparator", { fg = c.base02 })
   hl("DiagnosticError", { fg = c.base08 })
   hl("DiagnosticVirtualTextError", { fg = c.base08, italic = true })
-  hl("NoteSign", { fg = c.base0A })
-  hl("NoteText", { fg = c.base0A, italic = true })
+  hl("ReviewSign", { fg = c.base0A })
+  hl("ReviewText", { fg = c.base05, italic = true })
+  hl("ReviewTitle", { fg = c.base00, bg = c.base0A, bold = true })
+  hl("ReviewHint", { fg = c.base03 })
 end
 
 local sig = vim.uv.new_signal()

@@ -16,10 +16,10 @@ Needs: `git`, `fzf`, `rg`, `fd`, a C compiler; optional `lazygit`.
 | `-` / `␣m` | file explorer (edit the listing to rename/move/delete) |
 | `/` / `Ctrl-f` | search in file / fuzzy search in file |
 | `␣u` | undo tree |
-| `␣n` / `␣N` | note on line or selection (again to edit, empty to remove) / list all notes |
+| `␣k` / `␣K` | review comment on line or selection (again to edit, empty to remove) / list all |
 | `gd`, `K`, `grn`, `gra`, `grr` | definition, hover, rename, code action, references |
 
-Notes go to `<git root>/.nvim-notes.md` (a markdown checklist, git-ignored). Ask an agent to work through it and tick items `- [x]`; ticked ones disappear.
+Review comments go to `<git root>/.review.md` (a markdown checklist, git-ignored). Ask an agent to work through it and tick items `- [x]`; ticked ones disappear.
 
 Only errors are shown. Files changed on disk (e.g. by agents) reload automatically.
 Colours come from `lua/matugen.lua` if present (written by matugen from the wallpaper), else base16 tomorrow-night.

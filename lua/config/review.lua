@@ -1,12 +1,12 @@
--- Review notes: pin a short note to a line or selection, hand the list to an agent.
---   ␣n  note on this line / selection (on an existing note: edit; empty text: remove)
---   ␣N  list open notes
--- Saved per project in <git root>/.nvim-notes.md as a markdown checklist (git-ignored).
+-- Review comments: pin a comment to a line or selection, then hand the list to an agent.
+--   ␣k  comment on this line / selection (on an existing one: edit; empty text: remove)
+--   ␣K  list open comments
+-- Saved per project in <git root>/.review.md as a markdown checklist (git-ignored).
 -- Agents tick items `- [x]`; ticked items vanish here and are dropped on the next save.
 local M = {}
 
-local FILE = ".nvim-notes.md"
-local ns = vim.api.nvim_create_namespace("notes")
+local FILE = ".review.md"
+local ns = vim.api.nvim_create_namespace("review")
 local notes = {} ---@type {file:string, s:integer, e:integer, text:string, id?:integer, buf?:integer}[]
 local loaded = { path = nil, mtime = nil }
 
@@ -62,9 +62,9 @@ local function save()
     return
   end
   local out = {
-    "# Review notes",
+    "# Review",
     "",
-    "<!-- Written by nvim (space n). Agents: work through the open items; tick each `- [x]` when done.",
+    "<!-- Written by nvim (space k). Agents: work through the open items; tick each `- [x]` when done.",
     "     Paths are relative to this folder; line ranges are 1-based and inclusive. -->",
     "",
   }
@@ -89,7 +89,7 @@ local function save()
   end
 end
 
--- Render one buffer: margin bar on every noted line, dim text after the first.
+-- Render one buffer: accent bar over the range, the comment on its own line underneath.
 local function render(buf)
   if not vim.api.nvim_buf_is_valid(buf) then return end
   local file = rel(buf)
@@ -101,16 +101,17 @@ local function render(buf)
       local e = math.min(n.e, count)
       n.buf = buf
       n.id = vim.api.nvim_buf_set_extmark(buf, ns, n.s - 1, 0, {
-        end_row = e - 1,
-        sign_text = "✎",
-        sign_hl_group = "NoteSign",
-        virt_text = { { "  ✎ " .. n.text, "NoteText" } },
-        virt_text_pos = "eol",
-        priority = 50,
+        end_row = e - 1, sign_text = "┃", sign_hl_group = "ReviewSign", priority = 50,
       })
       for l = n.s + 1, e do
-        vim.api.nvim_buf_set_extmark(buf, ns, l - 1, 0, { sign_text = "│", sign_hl_group = "NoteSign", priority = 50 })
+        vim.api.nvim_buf_set_extmark(buf, ns, l - 1, 0, { sign_text = "┃", sign_hl_group = "ReviewSign", priority = 50 })
       end
+      local code = vim.api.nvim_buf_get_lines(buf, n.s - 1, n.s, false)[1] or ""
+      local indent = code:match("^%s*"):gsub("\t", string.rep(" ", vim.bo[buf].tabstop))
+      vim.api.nvim_buf_set_extmark(buf, ns, e - 1, 0, {
+        virt_lines = { { { indent .. "╰─ ", "ReviewSign" }, { n.text, "ReviewText" } } },
+        priority = 50,
+      })
     end
   end
 end
@@ -154,9 +155,11 @@ local function ask(default, title, cb)
   local win = vim.api.nvim_open_win(ib, true, {
     relative = "cursor", row = 1, col = 0, height = 1,
     width = math.max(40, math.min(80, vim.o.columns - 10)),
-    style = "minimal", border = "rounded", title = " " .. title .. " ", title_pos = "left",
-    footer = " ⏎ save · esc cancel · empty = remove ", footer_pos = "right",
+    style = "minimal", border = "rounded",
+    title = { { " " .. title .. " ", "ReviewTitle" } }, title_pos = "left",
+    footer = { { " ⏎ save  esc cancel  empty removes ", "ReviewHint" } }, footer_pos = "right",
   })
+  vim.wo[win].winhighlight = "NormalFloat:Normal,FloatBorder:ReviewSign"
   local done = false
   local function finish(text)
     if done then return end
@@ -175,13 +178,13 @@ end
 function M.add(s, e)
   local buf = vim.api.nvim_get_current_buf()
   local file = rel(buf)
-  if not file then return vim.notify("Notes work on files only", vim.log.levels.WARN) end
+  if not file then return vim.notify("Comments work on files only", vim.log.levels.WARN) end
   load()
   sync()
   if s > e then s, e = e, s end
   local existing, idx = at(buf, s, e)
-  local title = existing and ("note · " .. file .. ":" .. existing.s)
-      or ("note · " .. file .. ":" .. (s == e and s or (s .. "-" .. e)))
+  local title = existing and ("comment · " .. file .. ":" .. existing.s)
+      or ("comment · " .. file .. ":" .. (s == e and s or (s .. "-" .. e)))
   ask(existing and existing.text, title, function(text)
     if existing then
       if text == "" then table.remove(notes, idx) else existing.text = text end
@@ -207,40 +210,42 @@ end
 function M.list()
   load()
   sync()
-  if #notes == 0 then return vim.notify("No open notes") end
+  if #notes == 0 then return vim.notify("No open comments") end
   local r = root()
   vim.fn.setqflist({}, " ", {
-    title = "Notes",
+    title = "Review",
     items = vim.tbl_map(function(n)
       return { filename = r .. "/" .. n.file, lnum = n.s, end_lnum = n.e, col = 1, text = n.text }
     end, notes),
   })
-  require("fzf-lua").quickfix({ prompt = "  ", winopts = { title = " Notes " } })
+  require("fzf-lua").quickfix({ prompt = "  ", winopts = { title = " Review " } })
 end
 
 function M.setup()
   local function hl()
-    vim.api.nvim_set_hl(0, "NoteSign", { link = "DiagnosticWarn", default = true })
-    vim.api.nvim_set_hl(0, "NoteText", { link = "Comment", default = true })
+    vim.api.nvim_set_hl(0, "ReviewSign", { link = "DiagnosticWarn", default = true })
+    vim.api.nvim_set_hl(0, "ReviewText", { link = "Comment", default = true })
+    vim.api.nvim_set_hl(0, "ReviewTitle", { link = "ReviewSign", default = true })
+    vim.api.nvim_set_hl(0, "ReviewHint", { link = "Comment", default = true })
   end
   hl()
 
-  vim.keymap.set("n", "<leader>n", M.add_here, { desc = "Note" })
-  vim.keymap.set("x", "<leader>n", M.add_visual, { desc = "Note on selection" })
-  vim.keymap.set("n", "<leader>N", M.list, { desc = "All notes" })
+  vim.keymap.set("n", "<leader>k", M.add_here, { desc = "Comment" })
+  vim.keymap.set("x", "<leader>k", M.add_visual, { desc = "Comment on selection" })
+  vim.keymap.set("n", "<leader>K", M.list, { desc = "All comments" })
 
   -- Right-click menu, for mouse/trackpad use.
   vim.cmd([[
-    anoremenu PopUp.Add\ note <Cmd>lua require("config.notes").add_here()<CR>
-    vnoremenu PopUp.Add\ note <Cmd>lua require("config.notes").add_visual()<CR>
-    anoremenu PopUp.All\ notes <Cmd>lua require("config.notes").list()<CR>
+    anoremenu PopUp.Comment <Cmd>lua require("config.review").add_here()<CR>
+    vnoremenu PopUp.Comment <Cmd>lua require("config.review").add_visual()<CR>
+    anoremenu PopUp.All\ comments <Cmd>lua require("config.review").list()<CR>
   ]])
 
-  local g = vim.api.nvim_create_augroup("notes", { clear = true })
+  local g = vim.api.nvim_create_augroup("review", { clear = true })
   vim.api.nvim_create_autocmd("ColorScheme", { group = g, callback = hl })
   vim.api.nvim_create_autocmd({ "BufEnter", "FocusGained" }, { group = g, callback = load })
   vim.api.nvim_create_autocmd("BufWinEnter", { group = g, callback = function(ev) load(); render(ev.buf) end })
-  -- after saving code, write updated line numbers (only if this file has notes)
+  -- after saving code, write updated line numbers (only if this file has comments)
   vim.api.nvim_create_autocmd("BufWritePost", {
     group = g,
     callback = function(ev)
