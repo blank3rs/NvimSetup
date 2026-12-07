@@ -1,9 +1,11 @@
 -- Push-to-talk for text boxes: hold space, speak, let go; the words are typed in.
 -- Terminals don't report key release, so a hold is read from key repeat
 -- (Hyprland: 240 ms delay, 35/s): spaces arriving <60 ms apart can't be typed by hand.
--- Audio: pw-record (raw 16 kHz mono) → WAV → `bb voice transcribe` (BB's voice service).
+-- Audio: pw-record (raw 16 kHz mono) → WAV → POST to the Bark dictate server
+-- (OpenAI-style /v1/audio/transcriptions; socket-activated, override with $DICTATE_URL).
 local M = {}
 
+local URL = (vim.env.DICTATE_URL or "http://127.0.0.1:8765") .. "/v1/audio/transcriptions"
 local RATE = 16000
 local REPEAT_GAP = 60 -- ms; closer than this = key repeat
 local STREAK_GAP = 400 -- ms; a pause longer than this starts a new streak
@@ -106,7 +108,8 @@ function M.attach(buf, win)
       i = i % #SPIN + 1
       decorate(SPIN[i] .. " ", "VoiceBusy", "VoiceBusy", { { " transcribing ", "VoiceBusyTitle" } })
     end))
-    vim.system({ "bb", "voice", "transcribe", "--type", "audio/wav", "--json", path }, { text = true },
+    vim.system({ "curl", "-sS", "--fail-with-body", "--max-time", "60", "-F", "file=@" .. path .. ";type=audio/wav",
+      "-F", "response_format=json", URL }, { text = true },
       vim.schedule_wrap(function(res)
         os.remove(path)
         st.busy = false
@@ -115,7 +118,8 @@ function M.attach(buf, win)
         local ok, out = pcall(vim.json.decode, res.stdout or "")
         local text = ok and type(out) == "table" and vim.trim(out.text or "") or ""
         if res.code ~= 0 then
-          vim.notify("Voice: " .. vim.trim(res.stderr or "transcription failed"), vim.log.levels.WARN)
+          local why = vim.trim((res.stderr or "") .. " " .. (res.stdout or ""))
+          vim.notify("Voice: " .. (why ~= "" and why or "transcription failed"), vim.log.levels.WARN)
         elseif text ~= "" then
           insert(text)
         end

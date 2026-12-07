@@ -17,7 +17,7 @@ Needs: `git`, `fzf`, `rg`, `fd`, a C compiler; optional `lazygit`.
 | `/` / `Ctrl-f` | search in file / fuzzy search in file |
 | `␣u` | undo tree |
 | `␣k` / `␣K` | review comment on line or selection (again to edit, empty to remove) / list all |
-| hold `space` in the comment box | talk; let go and the words are typed (BB voice service) |
+| hold `space` in the comment box | talk; let go and the words are typed (local Bark server, `$DICTATE_URL`) |
 | `gd`, `K`, `grn`, `gra`, `grr` | definition, hover, rename, code action, references |
 
 Review comments go to `<git root>/.review.md` (a markdown checklist, git-ignored). Ask an agent to work through it and tick items `- [x]`; ticked ones disappear.
