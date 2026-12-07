@@ -97,6 +97,8 @@ wk.add({
   { "<leader>g", group = "git" },
   { "<leader>v", group = "code" },
   { "<leader>1", desc = "pinned 1–4" },
+  -- Holding space (key repeat) just keeps this strip open while you think.
+  { "<leader><space>", function() wk.show({ keys = "<leader>" }) end, hidden = true },
   { "<leader>2", hidden = true }, { "<leader>3", hidden = true }, { "<leader>4", hidden = true },
 })
 
